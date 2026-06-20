@@ -1,4 +1,5 @@
 import { pgTable, serial, text, varchar, timestamp, real, integer } from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
 
 export const boards = pgTable('boards', {
   id: serial('id').primaryKey(),
@@ -21,3 +22,22 @@ export const cards = pgTable('cards', {
   columnId: integer('column_id').references(() => columns.id).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const boardsRelations = relations(boards, ({ many }) => ({
+  columns: many(columns),
+}));
+
+export const columnsRelations = relations(columns, ({ one, many }) => ({
+  board: one(boards, {
+    fields: [columns.boardId],
+    references: [boards.id],
+  }),
+  cards: many(cards),
+}));
+
+export const cardsRelations = relations(cards, ({ one }) => ({
+  column: one(columns, {
+    fields: [cards.columnId],
+    references: [columns.id],
+  }),
+}));

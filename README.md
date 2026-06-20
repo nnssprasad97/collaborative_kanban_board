@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real-Time Collaborative Kanban Board
 
-## Getting Started
+This project is a real-time, multi-user Kanban board built with Next.js, WebSockets (Socket.IO), PostgreSQL, and Drizzle ORM.
+It features optimistic UI updates, fractional indexing for efficient reordering, and a complete Docker setup for easy execution.
 
-First, run the development server:
+## Technologies Used
 
+- **Frontend**: Next.js (App Router), React, Tailwind CSS, `dnd-kit` (for drag and drop), Zustand (for state management)
+- **Backend**: Next.js API Routes, custom HTTP server running `socket.io`
+- **Database**: PostgreSQL with Drizzle ORM
+- **Infrastructure**: Docker and Docker Compose
+
+## Prerequisites
+
+- Docker and Docker Compose installed on your machine.
+
+## Setup and Running Locally
+
+1. **Clone the repository** (if applicable).
+2. **Copy environment variables**:
+   ```bash
+   cp .env.example .env
+   ```
+3. **Run with Docker Compose**:
+   ```bash
+   docker-compose up -d --build
+   ```
+   This will start both the PostgreSQL database (and seed it) and the Next.js application.
+4. **Access the Application**:
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   To see real-time updates in action, open the same URL in two different browser windows side-by-side and drag cards between columns.
+
+## Database Migrations & Seeding
+
+The `docker-compose.yml` is configured to mount the `seeds/` directory into the Postgres container's initialization folder, so tables are created and seeded automatically on first start.
+If you need to make schema changes, you can use `drizzle-kit`:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run drizzle:generate
+npm run drizzle:push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture Notes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Fractional Indexing**: Cards use a `position` (REAL) column to represent their order. When a card is moved between two others, its new position is calculated as the midpoint between the two adjacent cards, minimizing database writes.
+- **Custom Server**: Because this application requires robust WebSockets, a custom `server.js` (compiled from `server.ts`) wraps Next.js and integrates Socket.IO, rather than relying solely on serverless API routes.
+- **Optimistic Updates**: Using Zustand, the UI updates instantly when a card is moved. If the server request fails, the client rolls back by refetching the board state.
